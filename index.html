@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeakLoop — English Listening &amp; Speaking Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d9488'/%3E%3Cpath d='M10 20c4-8 8-8 12 0' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='12' r='2' fill='white'/%3E%3Ccircle cx='21' cy='12' r='2' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="#0d9488"/><path d="M10 20c4-8 8-8 12 0" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="11" cy="12" r="2" fill="white"/><circle cx="21" cy="12" r="2" fill="white"/></svg>
+      SpeakLoop
+    </div>
+    <span class="nickname" id="tb-name">Leo</span>
+    <div class="spacer"></div>
+    <span class="pill amber" id="tb-streak">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 4-3 5-3 9a5 5 0 0 0 10 0c0-2-1-3.5-2-5-.5 1.5-1.5 2-2.5 2C14 6 13 4 12 2z"/></svg>
+      <span id="tb-streak-n">0</span>-day streak
+    </span>
+    <span class="pill" id="tb-xp">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+      <span id="tb-xp-n">0</span> XP
+    </span>
+    <span class="pill" id="tb-week">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      This week: <span id="tb-week-n">0</span>/3
+    </span>
+  </header>
+
+  <!-- ===== View: Scene Library ===== -->
+  <main class="view active" id="view-library">
+    <div class="view-head">
+      <h1>Scene Library</h1>
+      <p>Pick a daily campus scene. Listen to the dialogue, speak each sentence, and get instant feedback. One scene takes about 10 minutes.</p>
+    </div>
+    <div class="scene-grid" id="scene-grid"></div>
+
+    <!-- ===== Model source & saved records (new for C) ===== -->
+    <section class="panel" id="model-panel">
+      <h4>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M5 16l3 3M16 17l3 3M9 20l6 1"/></svg>
+        Model &amp; Storage
+      </h4>
+      <div class="model-tabs" role="tablist">
+        <button class="btn model-tab on" id="tab-local" type="button">本机模型</button>
+        <button class="btn model-tab" id="tab-online" type="button">在线模型</button>
+      </div>
+      <div id="local-form">
+        <label class="stack">本机模型
+          <select class="field" id="local-model-select"><option value="">还没有连上 Ollama</option></select>
+        </label>
+        <p class="hint" id="local-status">正在检查本机 Ollama…</p>
+        <p class="hint">需要先在电脑上安装并打开 Ollama。连上后从下拉框里选一个模型。也可以改选「在线模型」。</p>
+      </div>
+      <div id="online-form" style="display:none">
+        <label class="stack">API key
+          <input class="field" id="online-key" type="password" autocomplete="off" placeholder="只留在这个浏览器里">
+        </label>
+        <label class="stack">模型名字
+          <input class="field" id="online-model" type="text" placeholder="gpt-4o-mini">
+        </label>
+        <label class="stack">接口地址
+          <input class="field" id="online-base" type="text" placeholder="https://api.openai.com/v1">
+        </label>
+        <p class="hint">密钥只留在这个浏览器，不会写进练习记录，也不会推到 GitHub。默认地址 <code>https://api.openai.com/v1</code>，默认模型 <code>gpt-4o-mini</code>；兼容 OpenAI 格式的接口可以改这两项。</p>
+      </div>
+      <div class="store-row">
+        <button class="btn btn-outline" id="btn-load-records" type="button">查看保存的练习记录</button>
+        <span class="hint">保存在本机 <code>data/attempts.json</code>，不含 API key。</span>
+      </div>
+      <div id="records-wrap" style="display:none">
+        <div id="records-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== View: Scene Intro ===== -->
+  <main class="view" id="view-intro">
+    <div class="crumbs"><button class="btn-outline btn" style="padding:6px 14px;font-size:13px" onclick="go('library')">Back</button><b>Scene Intro</b></div>
+    <div class="panel" style="max-width:640px;margin:0 auto">
+      <h4>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg>
+        Scene Intro
+      </h4>
+      <h1 id="intro-title" style="font-size:24px;margin-bottom:10px"></h1>
+      <p id="intro-desc" style="color:var(--ink-soft);line-height:1.7;font-size:15px"></p>
+      <div class="scene-meta" id="intro-meta" style="margin:16px 0"></div>
+      <p style="font-size:14px;color:var(--ink-soft);line-height:1.7;margin-bottom:18px">
+        How it works: listen to the full dialogue once, then practise sentence by sentence.
+        Record your version, and SpeakLoop scores your <b>word pronunciation</b>, <b>fluency</b> and <b>accuracy</b>.
+        Each area must reach <b>70</b> to pass a line. You get up to 3 attempts per line.
+      </p>
+      <button class="btn btn-primary" style="width:100%" id="intro-start">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Start Practice
+      </button>
+    </div>
+  </main>
+
+  <!-- ===== View: Practice ===== -->
+  <main class="view" id="view-practice">
+    <div class="crumbs"><button class="btn-outline btn" style="padding:6px 14px;font-size:13px" onclick="go('library')">Back</button><b id="pr-title">Practice</b><span id="pr-level" class="badge level"></span></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink-soft)">
+      <span id="pr-line-pos">Line 1 / 8</span><span>Pass mark: 70 per area</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="pr-progress" style="width:0%"></div></div>
+
+    <div class="practice-grid">
+      <!-- left: listening + sentence -->
+      <div>
+        <div class="panel" style="margin-bottom:18px">
+          <h4>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14v-4a2 2 0 0 1 2-2h2l5-4v16l-5-4H5a2 2 0 0 1-2-2z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>
+            Listening
+          </h4>
+          <div class="audio-row">
+            <button class="btn btn-outline" id="btn-play-dialogue">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Play full dialogue
+            </button>
+            <button class="btn btn-outline" id="btn-play-line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg> Replay sentence
+            </button>
+            <div class="speed-group" id="speed-group">
+              <button data-rate="0.75">0.75×</button>
+              <button data-rate="1" class="on">1×</button>
+              <button data-rate="1.25">1.25×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h4>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Sentence to speak
+          </h4>
+          <div class="sentence-box" id="pr-sentence"></div>
+          <div class="marks" id="pr-marks"></div>
+        </div>
+      </div>
+
+      <!-- right: recording + scoring -->
+      <div>
+        <div class="panel" style="margin-bottom:18px">
+          <h4>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+            Your recording
+          </h4>
+          <div class="rec-area" id="rec-normal">
+            <button class="btn btn-primary mic-btn" id="btn-record">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+              <span id="btn-record-label">Record your version</span>
+            </button>
+            <div class="attempt-dots">Attempts: <span id="att-dots"><i></i><i></i><i></i></span> <span id="att-text">0 / 3 used</span></div>
+            <div class="transcript" id="pr-transcript">Recognised speech will appear here…</div>
+            <p class="mic-note" id="mic-note">Uses the free browser <code>Web Speech API</code>. Allow microphone access when asked. If recognition is unavailable, a typing mode is offered instead.</p>
+          </div>
+          <div class="rec-area" id="rec-typed" style="display:none">
+            <input class="typed-input" id="typed-text" placeholder="Type the sentence as you would say it…">
+            <button class="btn btn-primary" id="btn-typed-score">Score my answer</button>
+            <p class="mic-note">Typing mode: used when speech recognition is not available in this browser.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h4>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-7M21 16V4"/></svg>
+            Feedback
+          </h4>
+          <div class="score-row">
+            <div class="lbl">Words <em id="sc-words-n">—</em></div>
+            <div class="bar"><div class="fill g" id="sc-words" style="width:0%"></div><div class="pass-line"></div></div>
+          </div>
+          <div class="score-row">
+            <div class="lbl">Fluency <em id="sc-flu-n">—</em></div>
+            <div class="bar"><div class="fill a" id="sc-flu" style="width:0%"></div><div class="pass-line"></div></div>
+          </div>
+          <div class="score-row">
+            <div class="lbl">Accuracy <em id="sc-acc-n">—</em></div>
+            <div class="bar"><div class="fill g" id="sc-acc" style="width:0%"></div><div class="pass-line"></div></div>
+          </div>
+          <div class="tags" id="pr-tags"></div>
+          <div class="verdict" id="pr-verdict" style="display:none"></div>
+
+          <!-- new for C: ask the chosen model to coach the user -->
+          <div class="coach-box">
+            <button class="btn btn-outline" id="btn-ask-coach" disabled>让本机模型看</button>
+            <div class="coach-note" id="coach-model-note">使用本机模型 —</div>
+            <div class="coach-result" id="coach-result"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="practice-nav">
+      <button class="btn btn-outline" onclick="go('library')">Exit scene</button>
+      <div style="display:flex;gap:12px">
+        <button class="btn btn-danger-soft" id="btn-skip" disabled>Skip line</button>
+        <button class="btn btn-primary" id="btn-next" disabled>Next sentence</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== View: Result ===== -->
+  <main class="view" id="view-result">
+    <div class="result-hero">
+      <div class="stars" id="rs-stars"></div>
+      <h2 id="rs-title">Dialogue Complete!</h2>
+      <div class="overall"><span id="rs-score">0</span><small> / 100 overall</small></div>
+      <div id="rs-level" class="level-note same">Level unchanged</div>
+      <div class="stat-grid">
+        <div class="stat"><b id="rs-lines">0/0</b><span>lines passed</span></div>
+        <div class="stat"><b id="rs-xp">+0</b><span>XP earned</span></div>
+        <div class="stat"><b id="rs-week">0</b><span>sessions this week</span></div>
+      </div>
+      <div class="weak-list" id="rs-weak-wrap">
+        <h4>Words to review</h4>
+        <div id="rs-weak"></div>
+      </div>
+      <div class="result-nav">
+        <button class="btn btn-outline" id="rs-retry">Retry scene</button>
+        <button class="btn btn-primary" id="rs-hub">Return to hub</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
