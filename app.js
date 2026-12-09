@@ -184,6 +184,30 @@ function renderLibrary(){
     if(!locked) card.querySelector('.card-cta').onclick = ()=>openIntro(s);
     grid.appendChild(card);
   });
+  renderReviewBanner();
+}
+
+/* --- Daily review banner: yesterday's words wait for you --- */
+function renderReviewBanner(){
+  const el = $('review-banner'); if(!el) return;
+  const bank = Object.values(getBank());
+  const reps = store.get('reports', []);
+  const last = reps[0];
+  const reviewWords = bank.filter(w=>!w.mastered);
+  if(!bank.length && !last){ el.style.display='none'; return; }
+  el.style.display='flex';
+  el.innerHTML = `
+    <div class="rb-left">
+      <div class="rb-title">Daily review</div>
+      <div class="rb-sub">${last ? 'Last session: <b>'+last.scene+'</b> · speaking '+last.speaking+'/100 · quiz '+last.quiz
+        : 'Start a scene to build your first report.'}</div>
+      ${reviewWords.length ? '<div class="rb-words">'+reviewWords.slice(0,5).map(w=>'<span class="tag">'+w.word+'</span>').join('')+(reviewWords.length>5?'<span class="tag">+'+(reviewWords.length-5)+' more</span>':'')+'</div>' : ''}
+    </div>
+    <div class="rb-right">
+      <div class="rb-count"><b>${reviewWords.length}</b><span>words to review</span></div>
+      <button class="btn btn-primary" id="rb-open">Review now</button>
+    </div>`;
+  $('rb-open').onclick = ()=>go('wordbank');
 }
 
 /* ===== 10. Scene Intro screen ===== */
@@ -836,7 +860,7 @@ function renderQuiz(){
     body.innerHTML='<input class="typed-input" id="qz-answer" placeholder="Type the missing word…" autocomplete="off">';
     setTimeout(()=>{ const a=$('qz-answer'); if(a) a.focus(); },60);
   }else if(q.type==='mc'){
-    body.innerHTML = q.options.map((o,i)=>`<button class="quiz-opt" data-i="${i}">${o}</button>`).join('');
+    body.innerHTML = q.options.map((o,i)=>`<button class="quiz-opt" data-i="${i}"><span class="opt-letter">${'ABCD'[i]}</span>${o}</button>`).join('');
     body.querySelectorAll('.quiz-opt').forEach(b=>b.onclick=()=>{
       body.querySelectorAll('.quiz-opt').forEach(x=>x.classList.remove('sel'));
       b.classList.add('sel'); q._sel=+b.dataset.i;
