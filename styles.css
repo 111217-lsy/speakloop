@@ -278,3 +278,72 @@ select.field{cursor:pointer}
 .coach-result .praise{font-weight:800;color:var(--teal-dark)}
 .coach-result ul{margin:7px 0 0 18px}
 .coach-result li{margin-bottom:3px}
+
+/* ===== C.5 — Review loop: spotlight, quiz, report, word bank ===== */
+.pill-btn{cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+.pill-btn:hover{border-color:var(--teal-soft);color:var(--teal-dark);background:var(--teal-bg)}
+.pill-btn b{color:var(--teal-dark)}
+
+/* challenge-word spotlight inside the sentence panel */
+.spot-box{margin-top:14px;background:#fffdf6;border:1px solid var(--amber-line);border-radius:12px;padding:12px 15px}
+.spot-head{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
+.spot-item{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px dashed #f4e5bd}
+.spot-item:first-of-type{border-top:none}
+.spot-info{flex:1;font-size:14px}
+.spot-info b{color:var(--ink);font-size:15px}
+.spot-pos{font-size:11.5px;font-weight:600;color:var(--ink-faint);font-style:italic;margin-left:5px}
+.spot-def{font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.5}
+.spot-add{
+  flex:none;font-size:12px;font-weight:700;color:var(--teal-dark);background:#fff;
+  border:1px solid var(--teal-soft);border-radius:999px;padding:5px 12px;
+  transition:background .15s,border-color .15s;
+}
+.spot-add:hover:not(:disabled){background:var(--teal-bg)}
+.spot-add:disabled{color:var(--grey);border-color:var(--line)}
+
+/* quiz */
+.quiz-shell{max-width:640px;margin:0 auto}
+.quiz-panel{padding:28px}
+.quiz-note{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px}
+.quiz-prompt{font-size:20px;font-weight:700;line-height:1.55;letter-spacing:-.2px;margin-bottom:18px}
+.quiz-body{margin-bottom:16px}
+.quiz-opt{
+  display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:12px 15px;font-size:14.5px;font-weight:600;color:var(--ink);
+  margin-bottom:9px;transition:border-color .15s,background .15s,transform .15s;
+}
+.quiz-opt:hover{border-color:var(--teal-soft);background:var(--teal-bg)}
+.quiz-opt.sel{border-color:var(--teal);background:var(--teal-bg);box-shadow:0 0 0 3px var(--teal-soft)}
+.quiz-hint{font-size:13px;color:var(--ink-soft);background:var(--bg);border-radius:10px;padding:10px 13px;margin-bottom:12px}
+.quiz-feedback{display:none;margin:6px 0 14px;padding:11px 14px;border-radius:10px;font-size:13.5px;font-weight:600}
+.quiz-feedback.ok{display:block;background:var(--green-bg);border:1px solid #bbf7d0;color:var(--green)}
+.quiz-feedback.bad{display:block;background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber)}
+.quiz-nav{display:flex;justify-content:flex-end;gap:10px}
+textarea.typed-input{resize:vertical;font-family:inherit}
+
+/* report */
+.report-note{margin-top:22px;font-size:13px;color:var(--ink-soft);line-height:1.6}
+
+/* word bank */
+.wb-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.wb-toolbar .spacer{flex:1}
+.wb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:960px){.wb-grid{grid-template-columns:1fr}}
+.word-card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);padding:18px 20px;display:flex;flex-direction:column;gap:10px;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease);
+}
+.word-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+.word-card.mastered{border-color:#bbf7d0;background:#fbfefc}
+.wc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.wc-top b{font-size:20px;font-weight:800;letter-spacing:-.3px;color:var(--teal-deep)}
+.wc-meaning{cursor:pointer;transition:filter .2s}
+.wc-meaning.blur{filter:blur(5px);user-select:none}
+.wc-def{font-size:13.5px;line-height:1.55;color:var(--ink)}
+.wc-cn{font-size:13px;font-weight:600;color:var(--teal-dark);margin-top:3px}
+.wc-ex{font-size:12.5px;font-style:italic;color:var(--ink-soft);background:var(--bg);border-radius:9px;padding:9px 12px;line-height:1.5}
+.wc-tip{font-size:12px;color:var(--amber);background:#fffdf6;border:1px dashed var(--amber-line);border-radius:9px;padding:8px 11px;line-height:1.5}
+.wc-meta{display:flex;gap:6px;flex-wrap:wrap}
+.wc-actions{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.wc-actions .btn{flex:1;padding:7px 8px;font-size:12.5px}
