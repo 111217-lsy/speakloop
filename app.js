@@ -144,6 +144,7 @@ function go(view){
   $('view-'+view).classList.add('active');
   window.scrollTo(0,0);
   if(view==='library') renderLibrary();
+  if(view==='wordbank') renderWordBank();
 }
 
 /* ===== 8. Top bar ===== */
@@ -152,6 +153,7 @@ function renderTopbar(){
   $('tb-streak-n').textContent = profile.streakDays;
   $('tb-xp-n').textContent = profile.xp;
   $('tb-week-n').textContent = profile.weeklySessions;
+  const wb = $('tb-wb-n'); if(wb) wb.textContent = Object.keys(getBank()).length;
 }
 
 /* ===== 9. Scene Library screen ===== */
@@ -218,6 +220,7 @@ function loadLine(){
   // pre-marked points
   $('pr-marks').innerHTML =
     `<span>Stress: ${line.stress.join(', ')}</span><span>Linking: ${line.linking.join(', ')}</span>`;
+  renderSpotlight(line);
   // reset feedback
   ['sc-words','sc-flu','sc-acc'].forEach(id=>{ $(id).style.width='0%'; });
   ['sc-words-n','sc-flu-n','sc-acc-n'].forEach(id=>{ $(id).textContent='—'; });
@@ -399,6 +402,8 @@ function finishScene(){
   const done=state.results.filter(Boolean);
   const scores=done.filter(r=>r.scores).map(r=>Math.round((r.scores.words+r.scores.fluency+r.scores.accuracy)/3));
   const overall=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
+  state.overall = overall;
+  state.weakWords.forEach(w=>addToBank(w.word,'practice'));
 
   // --- update sceneProgress ---
   const p=sceneProgress[s.sceneId];
@@ -716,3 +721,226 @@ refreshModelPanel();
 applyHostingMode();
 if(IS_LOCAL_HOST) detectLocalModels();
 else{ const sel=$('local-model-select'); sel.innerHTML='<option value="">在线演示版不可用</option>'; }
+
+/* ============================================================
+   C.5 — Review loop: challenge words, daily quiz, report, Word Bank
+   ============================================================ */
+
+/* --- Vocabulary data: the hard words hidden inside the dialogues --- */
+const VOCAB = {
+  worksheet:{pos:'noun',def:'a paper with questions or exercises for students',cn:'（课堂）练习纸，学习单',tip:'WORK-sheet — the first part is strongest.'},
+  instructions:{pos:'noun (pl.)',def:'words that tell you what to do',cn:'指示；说明',tip:'in-STRUC-tions — the middle beat is strongest.'},
+  due:{pos:'adjective',def:'must be finished by a certain time',cn:'到期的；截止的',tip:'"When is it due?" = "When must I finish it?"'},
+  appreciate:{pos:'verb',def:'to be thankful for something someone did',cn:'感激；感谢',tip:'a-PRE-ci-ate — four beats, stress the second.'},
+  review:{pos:'verb',def:'to look at something again so you remember it',cn:'复习；回顾',tip:'re-VIEW — also means writing your opinion about a book.'},
+  serving:{pos:'verb',def:'giving food to people',cn:'供应（食物）',tip:'"What are they serving?" = "What food can I get today?"'},
+  altogether:{pos:'adverb',def:'in total, when you add everything',cn:'总共；一共',tip:'al-to-GETH-er — stress the third beat.'},
+  against:{pos:'preposition',def:'playing versus another team or person',cn:'对阵；与……比赛',tip:'"play against Grade Eight" = play versus them.'},
+  exploration:{pos:'noun',def:'travelling to learn about new places',cn:'探索；探险',tip:'ex-plo-RA-tion — from the verb "explore".'},
+  research:{pos:'noun',def:'careful study to find out facts',cn:'研究；调查',tip:'"do research on…" is the common phrase.'},
+  borrow:{pos:'verb',def:'to take and use something, then give it back',cn:'借入；借用',tip:'borrow FROM the library; lend TO a friend — opposite ways!'},
+  recommend:{pos:'verb',def:'to say something is good and worth trying',cn:'推荐；建议',tip:'rec-om-MEND — the last beat is strongest.'},
+  astronomy:{pos:'noun',def:'the science of stars, planets and space',cn:'天文学',tip:'as-TRO-no-my. An astronomer studies the sky.'},
+  presentation:{pos:'noun',def:'a talk where you show information to others',cn:'（口头）展示；演示',tip:'pre-sen-TA-tion — five beats, stress the fourth.'},
+  section:{pos:'noun',def:'one part of something bigger',cn:'区域；部分',tip:'The astronomy section = the space-books area.'},
+  cheese:{pos:'noun',def:'a yellow or white food made from milk',cn:'奶酪；芝士',tip:'"without cheese, please" is a polite way to order.'}
+};
+function vocabKey(w){ return (w||'').toLowerCase().replace(/[^a-z']/g,''); }
+function findExample(word){
+  for(const s of LESSON_CONTENT) for(const l of s.lines)
+    if(normWords(l.text).includes(word)) return {sentence:l.text, scene:s.title};
+  return {};
+}
+
+/* --- Word Bank (localStorage, survives between sessions) --- */
+function getBank(){ return store.get('wordBank', {}); }
+function saveBank(b){ store.set('wordBank', b); }
+function addToBank(word, source){
+  word = vocabKey(word);
+  if(!word) return false;
+  const b = getBank();
+  if(b[word]){ b[word].wrong = (b[word].wrong||0)+1; saveBank(b); return false; }
+  const v = VOCAB[word] || {};
+  const ex = findExample(word);
+  b[word] = { word, pos:v.pos||'word', def:v.def||'a word from your practice', cn:v.cn||'（可查词典补充）',
+    tip:v.tip||'', example:ex.sentence||'', scene:ex.scene||'', source:source||'practice',
+    wrong:0, mastered:false, addedAt:Date.now() };
+  saveBank(b); return true;
+}
+
+/* --- Challenge-word spotlight on the practice screen --- */
+function renderSpotlight(line){
+  const box = $('pr-vocab'); if(!box) return;
+  const keys = [...new Set(line.stress.map(vocabKey))].filter(k=>VOCAB[k]);
+  if(!keys.length){ box.style.display='none'; box.innerHTML=''; return; }
+  const bank = getBank();
+  box.style.display='block';
+  box.innerHTML = '<div class="spot-head">Challenge words in this line</div>' + keys.map(k=>{
+    const v = VOCAB[k], inBank = !!bank[k];
+    return `<div class="spot-item">
+      <div class="spot-info"><b>${k}</b> <span class="spot-pos">${v.pos}</span>
+        <div class="spot-def">${v.def} · ${v.cn}</div>
+      </div>
+      <button class="spot-add" data-w="${k}" ${inBank?'disabled':''}>${inBank?'In bank':'+ Word Bank'}</button>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.spot-add').forEach(btn=>btn.onclick=()=>{
+    if(addToBank(btn.dataset.w,'spotlight')){
+      btn.textContent='In bank'; btn.disabled=true;
+      toast('"'+btn.dataset.w+'" saved to your Word Bank'); renderTopbar();
+    }
+  });
+}
+
+/* --- Daily Quiz: built from the scene you just practised --- */
+const quiz = { items:[], idx:0, correct:0, wrong:[] };
+function shuffle(a){ return a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]); }
+function buildQuiz(scene){
+  const items=[];
+  const vocabOfScene = [...new Set(scene.lines.flatMap(l=>l.stress.map(vocabKey)))].filter(k=>VOCAB[k]);
+  // 2 × fill in the blank
+  shuffle(scene.lines.filter(l=>l.stress.some(w=>VOCAB[vocabKey(w)]))).slice(0,2).forEach(l=>{
+    const target = l.stress.map(vocabKey).find(k=>VOCAB[k]);
+    items.push({ type:'blank', note:'Fill in the missing word from the dialogue.',
+      prompt:l.text.replace(new RegExp('\\b'+target,'i'),'________'), answer:target });
+  });
+  // 2 × multiple choice (meaning)
+  shuffle(vocabOfScene).slice(0,2).forEach(w=>{
+    const others = shuffle(Object.keys(VOCAB).filter(k=>k!==w)).slice(0,3);
+    const opts = shuffle([w,...others]);
+    items.push({ type:'mc', note:'Choose the best meaning.', word:w,
+      prompt:'What does “'+w+'” mean?', options:opts.map(k=>VOCAB[k].def), answer:opts.indexOf(w) });
+  });
+  // 1 × short answer (retell a line)
+  const line = scene.lines[Math.floor(Math.random()*scene.lines.length)];
+  const keys = line.stress.map(vocabKey);
+  items.push({ type:'short', note:'Retell the idea in your own English (4+ words, use the key words).',
+    prompt:'Say this idea your own way:', hint:'“'+line.text+'”', keys });
+  return items;
+}
+function startQuiz(){
+  if(!state.scene){ toast('Finish a dialogue first'); return; }
+  quiz.items = buildQuiz(state.scene); quiz.idx = 0; quiz.correct = 0; quiz.wrong = [];
+  renderQuiz(); go('quiz');
+}
+function renderQuiz(){
+  const q = quiz.items[quiz.idx], total = quiz.items.length;
+  $('qz-pos').textContent = 'Question '+(quiz.idx+1)+' / '+total;
+  $('qz-progress').style.width = (quiz.idx/total*100)+'%';
+  $('qz-note').textContent = q.note;
+  $('qz-prompt').textContent = q.prompt;
+  const body=$('qz-body'), fb=$('qz-feedback');
+  body.innerHTML=''; fb.className='quiz-feedback'; fb.textContent='';
+  $('qz-submit').style.display=''; $('qz-next').style.display='none';
+  if(q.type==='blank'){
+    body.innerHTML='<input class="typed-input" id="qz-answer" placeholder="Type the missing word…" autocomplete="off">';
+    setTimeout(()=>{ const a=$('qz-answer'); if(a) a.focus(); },60);
+  }else if(q.type==='mc'){
+    body.innerHTML = q.options.map((o,i)=>`<button class="quiz-opt" data-i="${i}">${o}</button>`).join('');
+    body.querySelectorAll('.quiz-opt').forEach(b=>b.onclick=()=>{
+      body.querySelectorAll('.quiz-opt').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); q._sel=+b.dataset.i;
+    });
+  }else{
+    body.innerHTML = `<div class="quiz-hint">Idea: ${q.hint}</div>
+      <textarea class="typed-input" id="qz-answer" rows="3" placeholder="Type your own sentence…"></textarea>`;
+  }
+}
+function checkQuiz(){
+  const q = quiz.items[quiz.idx], fb = $('qz-feedback');
+  let ok=false;
+  if(q.type==='blank'){
+    const got = vocabKey(($('qz-answer').value||'').trim());
+    ok = got===q.answer;
+  }else if(q.type==='mc'){
+    ok = (q._sel===q.answer);
+  }else{
+    const words = normWords($('qz-answer').value||'');
+    const hits = q.keys.filter(k=>words.some(w=>wordSim(w,k)>=0.85));
+    q._hits = hits;
+    ok = words.length>=4 && hits.length>=Math.ceil(q.keys.length/2);
+  }
+  if(ok){
+    quiz.correct++;
+    fb.classList.add('ok'); fb.textContent='Correct! +10 XP';
+  }else{
+    fb.classList.add('bad');
+    if(q.type==='mc'){ fb.textContent='Not quite — the answer is: '+q.options[q.answer]; quiz.wrong.push(q.word); addToBank(q.word,'quiz'); }
+    else if(q.type==='blank'){ fb.textContent='Not quite — the word is “'+q.answer+'”.'; quiz.wrong.push(q.answer); addToBank(q.answer,'quiz'); }
+    else{
+      const missed = q.keys.filter(k=>!(q._hits||[]).includes(k));
+      fb.textContent = missed.length ? 'Good try — next time include: '+missed.join(', ') : 'Good try — write a little more (4+ words).';
+      missed.forEach(k=>{ if(VOCAB[k]){ quiz.wrong.push(k); addToBank(k,'quiz'); } });
+    }
+  }
+  renderTopbar();
+  $('qz-submit').style.display='none'; $('qz-next').style.display='';
+}
+$('qz-submit').onclick = checkQuiz;
+$('qz-next').onclick = ()=>{ if(quiz.idx<quiz.items.length-1){ quiz.idx++; renderQuiz(); } else showReport(); };
+$('rs-quiz').onclick = startQuiz;
+
+/* --- Final Report: speaking + quiz, saved for review next time --- */
+function showReport(){
+  const total = quiz.items.length;
+  profile.xp += quiz.correct*10; store.set('userProfile', profile);
+  const speaking = state.overall||0;
+  const daily = Math.round(speaking*0.6 + (quiz.correct/total*100)*0.4);
+  const reps = store.get('reports', []);
+  reps.unshift({ date:todayStr(), scene:state.scene?state.scene.title:'-', speaking, quiz:quiz.correct+'/'+total, missed:[...new Set(quiz.wrong)] });
+  store.set('reports', reps.slice(0,20));
+  $('rp-score').textContent = daily;
+  $('rp-speaking').textContent = speaking+'/100';
+  $('rp-quiz').textContent = quiz.correct+'/'+total;
+  $('rp-bank').textContent = Object.keys(getBank()).length+' words';
+  const missed = [...new Set(quiz.wrong)];
+  $('rp-wrong').innerHTML = missed.length ? missed.map(w=>`<span class="tag">${w}</span>`).join('') : '<span class="tag ok">Nothing missed today — great job</span>';
+  $('rp-note').textContent = 'Report saved. Your Word Bank keeps every missed word — open it tomorrow to review before the next practice.';
+  renderTopbar();
+  go('report');
+}
+$('rp-hub').onclick = ()=>go('library');
+$('rp-bank-btn').onclick = ()=>go('wordbank');
+
+/* --- Word Bank screen --- */
+let bankHideMeanings = false;
+function renderWordBank(){
+  renderTopbar();
+  const words = Object.values(getBank()).sort((a,b)=>b.addedAt-a.addedAt);
+  $('wb-count').textContent = words.length;
+  $('wb-toggle').textContent = bankHideMeanings ? 'Show meanings' : 'Hide meanings (review mode)';
+  const grid = $('wb-grid'); grid.innerHTML='';
+  if(!words.length){
+    grid.innerHTML = '<div class="panel hint" style="padding:22px">No words yet. Finish a dialogue, tap “+ Word Bank” on challenge words, or miss a quiz question — words will appear here as cards.</div>';
+    return;
+  }
+  words.forEach(w=>{
+    const card = document.createElement('div');
+    card.className = 'word-card'+(w.mastered?' mastered':'');
+    card.innerHTML = `
+      <div class="wc-top"><b>${w.word}</b><span class="spot-pos">${w.pos}</span>${w.mastered?'<span class="badge done">mastered</span>':''}</div>
+      <div class="wc-meaning ${bankHideMeanings?'blur':''}" title="Tap to ${bankHideMeanings?'reveal':'hide'}">
+        <div class="wc-def">${w.def}</div>
+        <div class="wc-cn">${w.cn}</div>
+      </div>
+      ${w.example?`<div class="wc-ex">“${w.example}”<span> — ${w.scene} scene</span></div>`:''}
+      ${w.tip?`<div class="wc-tip">Say it right: ${w.tip}</div>`:''}
+      <div class="wc-meta">
+        <span class="tag ${w.source==='practice'?'':'ok'}">${w.source==='practice'?'weak in speaking':w.source==='quiz'?'missed in quiz':'saved by you'}</span>
+        ${w.wrong?`<span class="tag">missed ×${w.wrong}</span>`:''}
+      </div>
+      <div class="wc-actions">
+        <button class="btn btn-outline wc-say">Listen</button>
+        <button class="btn btn-outline wc-master">${w.mastered?'Unmark':'Mark mastered'}</button>
+        <button class="btn btn-danger-soft wc-del">Remove</button>
+      </div>`;
+    card.querySelector('.wc-say').onclick = ()=>speak(w.word+(w.example?'. '+w.example:''));
+    card.querySelector('.wc-master').onclick = ()=>{ const b=getBank(); b[w.word].mastered=!b[w.word].mastered; saveBank(b); renderWordBank(); };
+    card.querySelector('.wc-del').onclick = ()=>{ const b=getBank(); delete b[w.word]; saveBank(b); renderWordBank(); };
+    card.querySelector('.wc-meaning').onclick = e=>e.currentTarget.classList.toggle('blur');
+    grid.appendChild(card);
+  });
+}
+$('tb-wordbank').onclick = ()=>go('wordbank');
+$('wb-toggle').onclick = ()=>{ bankHideMeanings=!bankHideMeanings; renderWordBank(); };
+$('wb-back').onclick = ()=>go('library');
