@@ -382,3 +382,24 @@ textarea.typed-input{resize:vertical;font-family:inherit}
 .result-hero{border-top:5px solid var(--teal)}
 .btn:focus-visible,.quiz-opt:focus-visible,.spot-add:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 ::selection{background:var(--teal-soft)}
+
+/* ===== C.5c — today's loop steps on the intro screen ===== */
+.loop-steps{
+  display:flex;align-items:stretch;gap:8px;margin:0 0 18px;
+  background:var(--teal-bg);border:1px solid var(--teal-soft);border-radius:14px;padding:14px;
+}
+.loop-step{flex:1;display:flex;gap:10px;align-items:flex-start}
+.loop-step b{
+  flex:none;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;
+  font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 5px rgba(13,148,136,.3);
+}
+.loop-step strong{display:block;font-size:13px;font-weight:800;color:var(--teal-deep)}
+.loop-step span{display:block;font-size:11px;color:var(--ink-soft);margin-top:2px;line-height:1.45}
+.loop-arrow{
+  flex:none;align-self:center;width:14px;height:2px;background:var(--teal-soft);position:relative;
+}
+.loop-arrow::after{
+  content:'';position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left-color:var(--teal-soft);
+}
+@media (max-width:560px){.loop-steps{flex-direction:column}.loop-arrow{display:none}}
