@@ -347,3 +347,38 @@ textarea.typed-input{resize:vertical;font-family:inherit}
 .wc-meta{display:flex;gap:6px;flex-wrap:wrap}
 .wc-actions{display:flex;gap:8px;margin-top:auto;padding-top:6px}
 .wc-actions .btn{flex:1;padding:7px 8px;font-size:12.5px}
+
+/* ===== C.5b — polish round 2: review banner & finer details ===== */
+.review-banner{
+  display:flex;align-items:center;gap:24px;margin-top:26px;
+  background:linear-gradient(120deg,#ffffff 0%,var(--teal-bg) 130%);
+  border:1px solid var(--teal-soft);border-radius:var(--radius);
+  box-shadow:var(--shadow-md);padding:20px 24px;flex-wrap:wrap;
+  animation:fadeUp .35s var(--ease);
+}
+.rb-left{flex:1;min-width:260px}
+.rb-title{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--teal-dark);margin-bottom:5px}
+.rb-sub{font-size:13.5px;color:var(--ink-soft)}
+.rb-sub b{color:var(--ink)}
+.rb-words{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rb-right{display:flex;align-items:center;gap:18px}
+.rb-count{text-align:center}
+.rb-count b{display:block;font-size:26px;font-weight:800;color:var(--teal-dark);letter-spacing:-.5px}
+.rb-count span{font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.5px}
+
+/* quiz option letters */
+.quiz-opt{display:flex;align-items:flex-start;gap:12px}
+.opt-letter{
+  flex:none;width:24px;height:24px;border-radius:8px;background:var(--bg);border:1px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ink-soft);
+  transition:background .15s,color .15s,border-color .15s;
+}
+.quiz-opt.sel .opt-letter{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* finer details */
+.quiz-panel{border-top:4px solid var(--teal)}
+.word-card{border-top:3px solid var(--teal-soft)}
+.word-card.mastered{border-top-color:#86efac}
+.result-hero{border-top:5px solid var(--teal)}
+.btn:focus-visible,.quiz-opt:focus-visible,.spot-add:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+::selection{background:var(--teal-soft)}
