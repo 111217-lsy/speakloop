@@ -43,43 +43,6 @@
     <div class="scene-grid" id="scene-grid"></div>
     <div class="review-banner" id="review-banner" style="display:none"></div>
 
-    <!-- ===== Model source & saved records (new for C) ===== -->
-    <section class="panel" id="model-panel">
-      <h4>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M5 16l3 3M16 17l3 3M9 20l6 1"/></svg>
-        Model &amp; Storage
-      </h4>
-      <div class="model-tabs" role="tablist">
-        <button class="btn model-tab on" id="tab-local" type="button">本机模型</button>
-        <button class="btn model-tab" id="tab-online" type="button">在线模型</button>
-      </div>
-      <div id="local-form">
-        <label class="stack">本机模型
-          <select class="field" id="local-model-select"><option value="">还没有连上 Ollama</option></select>
-        </label>
-        <p class="hint" id="local-status">正在检查本机 Ollama…</p>
-        <p class="hint">需要先在电脑上安装并打开 Ollama。连上后从下拉框里选一个模型。也可以改选「在线模型」。</p>
-      </div>
-      <div id="online-form" style="display:none">
-        <label class="stack">API key
-          <input class="field" id="online-key" type="password" autocomplete="off" placeholder="只留在这个浏览器里">
-        </label>
-        <label class="stack">模型名字
-          <input class="field" id="online-model" type="text" placeholder="gpt-4o-mini">
-        </label>
-        <label class="stack">接口地址
-          <input class="field" id="online-base" type="text" placeholder="https://api.openai.com/v1">
-        </label>
-        <p class="hint">密钥只留在这个浏览器，不会写进练习记录，也不会推到 GitHub。默认地址 <code>https://api.openai.com/v1</code>，默认模型 <code>gpt-4o-mini</code>；兼容 OpenAI 格式的接口可以改这两项。</p>
-      </div>
-      <div class="store-row">
-        <button class="btn btn-outline" id="btn-load-records" type="button">查看保存的练习记录</button>
-        <span class="hint">保存在本机 <code>data/attempts.json</code>，不含 API key。</span>
-      </div>
-      <div id="records-wrap" style="display:none">
-        <div id="records-list"></div>
-      </div>
-    </section>
   </main>
 
   <!-- ===== View: Scene Intro ===== -->
@@ -98,6 +61,13 @@
         Record your version, and SpeakLoop scores your <b>word pronunciation</b>, <b>fluency</b> and <b>accuracy</b>.
         Each area must reach <b>70</b> to pass a line. You get up to 3 attempts per line.
       </p>
+      <div class="loop-steps">
+        <div class="loop-step"><b>1</b><div><strong>Speak</strong><span>8 lines · 3 tries each</span></div></div>
+        <div class="loop-arrow"></div>
+        <div class="loop-step"><b>2</b><div><strong>Daily Quiz</strong><span>5 questions · fill-in / choice / short answer</span></div></div>
+        <div class="loop-arrow"></div>
+        <div class="loop-step"><b>3</b><div><strong>Report + Word Bank</strong><span>missed words become word cards to review</span></div></div>
+      </div>
       <button class="btn btn-primary" style="width:100%" id="intro-start">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         Start Practice
@@ -190,11 +160,6 @@
           <div class="tags" id="pr-tags"></div>
           <div class="verdict" id="pr-verdict" style="display:none"></div>
 
-          <!-- new for C: ask the chosen model to coach the user -->
-          <div class="coach-box">
-            <button class="btn btn-outline" id="btn-ask-coach" disabled>让本机模型看</button>
-            <div class="coach-note" id="coach-model-note">使用本机模型 —</div>
-            <div class="coach-result" id="coach-result"></div>
           </div>
         </div>
       </div>
