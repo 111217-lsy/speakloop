@@ -28,6 +28,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
       This week: <span id="tb-week-n">0</span>/3
     </span>
+    <button class="pill pill-btn" id="tb-wordbank" title="Open your Word Bank">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      Word Bank <b id="tb-wb-n">0</b>
+    </button>
   </header>
 
   <!-- ===== View: Scene Library ===== -->
@@ -138,6 +142,7 @@
           </h4>
           <div class="sentence-box" id="pr-sentence"></div>
           <div class="marks" id="pr-marks"></div>
+          <div class="spot-box" id="pr-vocab" style="display:none"></div>
         </div>
       </div>
 
@@ -221,9 +226,65 @@
       </div>
       <div class="result-nav">
         <button class="btn btn-outline" id="rs-retry">Retry scene</button>
-        <button class="btn btn-primary" id="rs-hub">Return to hub</button>
+        <button class="btn btn-outline" id="rs-hub">Return to hub</button>
+        <button class="btn btn-primary" id="rs-quiz">Take the Daily Quiz</button>
       </div>
     </div>
+  </main>
+
+  <!-- ===== View: Daily Quiz ===== -->
+  <main class="view" id="view-quiz">
+    <div class="quiz-shell">
+      <div class="crumbs"><span>Daily Quiz</span> · <b id="qz-pos">Question 1 / 5</b></div>
+      <div class="progress-track"><div class="progress-fill" id="qz-progress" style="width:0%"></div></div>
+      <div class="panel quiz-panel">
+        <div class="quiz-note" id="qz-note"></div>
+        <div class="quiz-prompt" id="qz-prompt"></div>
+        <div id="qz-body" class="quiz-body"></div>
+        <div class="quiz-feedback" id="qz-feedback"></div>
+        <div class="quiz-nav">
+          <button class="btn btn-primary" id="qz-submit">Check answer</button>
+          <button class="btn btn-primary" id="qz-next" style="display:none">Next</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== View: Final Report ===== -->
+  <main class="view" id="view-report">
+    <div class="result-hero">
+      <h2>Today's Report</h2>
+      <div class="overall"><span id="rp-score">0</span><small> / 100 daily total</small></div>
+      <div class="stat-grid">
+        <div class="stat"><b id="rp-speaking">0/100</b><span>speaking</span></div>
+        <div class="stat"><b id="rp-quiz">0/5</b><span>quiz correct</span></div>
+        <div class="stat"><b id="rp-bank">0 words</b><span>in word bank</span></div>
+      </div>
+      <div class="weak-list">
+        <h4>Missed today — saved to your Word Bank</h4>
+        <div class="tags" id="rp-wrong"></div>
+      </div>
+      <p class="report-note" id="rp-note"></p>
+      <div class="result-nav">
+        <button class="btn btn-outline" id="rp-hub">Back to hub</button>
+        <button class="btn btn-primary" id="rp-bank-btn">Review Word Bank</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== View: Word Bank ===== -->
+  <main class="view" id="view-wordbank">
+    <div class="view-head">
+      <h1>Word Bank</h1>
+      <p>Every word you missed or saved lives here as a word card. Flip meanings hidden to test yourself, listen to the word, and mark it mastered when you know it well.</p>
+    </div>
+    <div class="wb-toolbar">
+      <span class="pill"><b id="wb-count">0</b>&nbsp;cards saved</span>
+      <div class="spacer"></div>
+      <button class="btn btn-outline" id="wb-toggle">Hide meanings (review mode)</button>
+      <button class="btn btn-outline" id="wb-back">Back to hub</button>
+    </div>
+    <div class="wb-grid" id="wb-grid"></div>
   </main>
 
   <div class="toast" id="toast"></div>
